@@ -54,7 +54,7 @@ ro.sys.sdcardfs=false
 persist.media.treble_omx=false
 
 # Perf
-ro.product.model=NX512J
+ro.product.model=NX513J
 ro.config.max_starting_bg=8
 
 ro.vendor.extension_library=libqti-perfd-client.so

@@ -1,5 +1,5 @@
 
-Device configuration for ZTE Nubia Z9 Max NX512J
+Device configuration for ZTE Nubia Z9 Max NX513J
 =====================================
 
 Basic   | Spec Sheet

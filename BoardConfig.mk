@@ -15,15 +15,15 @@
 # limitations under the License.
 
 # Properties
-TARGET_OTA_ASSERT_DEVICE := NX512J,nx512j
+TARGET_OTA_ASSERT_DEVICE := NX513J,nx513j
 
-VENDOR_PATH := device/nubia/nx512j
+VENDOR_PATH := device/nubia/nx513j
 
 #ANT
 BOARD_ANT_WIRELESS_DEVICE := "vfs-prerelease"
 
 # Bluetooth
-BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR := device/nubia/nx512j/bluetooth
+BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR := device/nubia/nx513j/bluetooth
 BOARD_HAVE_BLUETOOTH := true
 BOARD_HAVE_BLUETOOTH_QCOM := true
 BLUETOOTH_HCI_USE_MCT := true
@@ -42,8 +42,8 @@ BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432
 BOARD_CACHEIMAGE_PARTITION_SIZE := 268435456
 BOARD_PERSISTIMAGE_PARTITION_SIZE := 8388608
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432
-BOARD_SYSTEMIMAGE_PARTITION_SIZE := 1610612736
-BOARD_USERDATAIMAGE_PARTITION_SIZE := 13258669568
+BOARD_SYSTEMIMAGE_PARTITION_SIZE := 1744830464
+BOARD_USERDATAIMAGE_PARTITION_SIZE := 28832103936 # 28832120320 - 16384
 
 # Filesystem
 TARGET_USERIMAGES_USE_EXT4 := true
@@ -65,19 +65,20 @@ BOARD_GLOBAL_CFLAGS += -DBATTERY_REAL_INFO
 # Kernel
 BOARD_DTBTOOL_ARGS := -2
 BOARD_KERNEL_BASE := 0x80000000
-BOARD_KERNEL_CMDLINE := console=ttyHSL0,115200,n8 androidboot.console=ttyHSL0 androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 androidboot.bootdevice=7824900.sdhci lpm_levels.sleep_disabled=1
+BOARD_KERNEL_CMDLINE := console=ttyHSL0,115200,n8 androidboot.console=ttyHSL0 androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 androidboot.bootdevice=7824900.sdhci lpm_levels.sleep_disabled=1 androidboot.selinux=permissive
 BOARD_KERNEL_PAGESIZE := 2048
 BOARD_KERNEL_SEPARATED_DT := true
 BOARD_KERNEL_TAGS_OFFSET := 0x01E00000
 BOARD_RAMDISK_OFFSET     := 0x02000000
 
 TARGET_KERNEL_SOURCE := kernel/nubia/msm8939
-BOARD_KERNEL_IMAGE_NAME := Image-dtb
-TARGET_KERNEL_CONFIG := lineageos_nx512j_defconfig
+BOARD_KERNEL_IMAGE_NAME := Image
+TARGET_KERNEL_CONFIG := lineageos_nx513j_defconfig
 LZMA_RAMDISK_TARGETS := recovery
 
 #SDClang
-TARGET_USES_SDCLANG := true
+# sdclang is not in the LineageOS 15.1 manifest
+TARGET_USES_SDCLANG := false
 
 #copy device based Generic.kl to TARGET_OUT,thanks ==>@dianlujitao
 PRODUCT_COPY_FILES := $(filter-out frameworks/base/data/keyboards/Generic.kl:system/usr/keylayout/Generic.kl , $(PRODUCT_COPY_FILES))
@@ -174,9 +175,11 @@ include device/qcom/sepolicy/sepolicy.mk
 include device/qcom/sepolicy/legacy-sepolicy.mk
 
 BOARD_SEPOLICY_DIRS += \
-    device/nubia/nx512j/sepolicy
+    device/nubia/nx513j/sepolicy
 
 #wifi
+WIFI_DRIVER_MODULE_PATH := "/system/vendor/lib/modules/wlan.ko"
+WIFI_DRIVER_MODULE_NAME := "wlan"
 BOARD_HAS_QCOM_WLAN := true
 BOARD_HAS_QCOM_WLAN_SDK := true
 BOARD_HOSTAPD_DRIVER := NL80211
@@ -193,7 +196,7 @@ WPA_SUPPLICANT_VERSION := VER_0_8_X
 
 # Recovery
 TARGET_RECOVERY_DENSITY := xxhdpi
-TARGET_RECOVERY_FSTAB := device/nubia/nx512j/rootdir/etc/fstab.full
+TARGET_RECOVERY_FSTAB := device/nubia/nx513j/rootdir/etc/fstab.full
 TARGET_RECOVERY_PIXEL_FORMAT := ABGR_8888
 TARGET_RECOVERY_UPDATER_LIBS := librecovery_updater_cm
 TARGET_RELEASETOOLS_EXTENSIONS := $(VENDOR_PATH)
@@ -203,7 +206,11 @@ TARGET_SYSTEM_PROP += $(VENDOR_PATH)/system.prop
 
 # SHIM
 TARGET_LD_SHIM_LIBS := /system/vendor/lib/libqomx_jpegenc.so|libboringssl-compat.so \
+    /system/vendor/lib/libmmqjpeg_codec.so|libboringssl-compat.so \
     /system/vendor/lib/hw/camera.msm8916.so|libzte_camera.so \
+    /system/vendor/lib/libmmcamera2_sensor_modules.so|libzte_camera.so \
+    /system/vendor/lib/libbuffer_manager.so|libzte_camera.so \
+    /system/vendor/lib/libmmcamera2_stats_modules.so|libzte_camera.so \
     /system/vendor/lib64/libizat_core.so|libshim_gps.so \
     /system/vendor/lib64/libizat_core.so|libshims_flp.so
 
@@ -211,4 +218,4 @@ TARGET_LD_SHIM_LIBS := /system/vendor/lib/libqomx_jpegenc.so|libboringssl-compat
 BOARD_WIDEVINE_OEMCRYPTO_LEVEL := 3
 
 # Inherit from proprietary files
--include vendor/nubia/nx512j/BoardConfigVendor.mk
+-include vendor/nubia/nx513j/BoardConfigVendor.mk

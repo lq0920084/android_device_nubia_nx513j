@@ -224,3 +224,10 @@ service tp-node /system/vendor/bin/tp.node.sh
     user root
     group root
     oneshot
+
+# AK09911 compass daemon (NX513J)
+service akmd /system/vendor/bin/akmd09911
+    class core
+    user root
+    group root system misc input
+    oneshot
