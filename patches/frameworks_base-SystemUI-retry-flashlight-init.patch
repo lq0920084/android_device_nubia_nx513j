@@ -1,0 +1,50 @@
+From 7e8862ab668344e2acc738b0e02770887c01be0e Mon Sep 17 00:00:00 2001
+From: lq0920084 <lq0920084@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 19:48:37 +0900
+Subject: [PATCH] SystemUI: retry flashlight init when the camera is briefly
+ unavailable
+
+On NX513J the stock (L) camera daemon hangs once during boot and restarts
+just as SystemUI queries the camera list; without a retry the flashlight
+tile stays disabled until SystemUI restarts.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: Ieb122dc99be46ebd1db05788c1a7250956172c37
+---
+ .../statusbar/policy/FlashlightController.java    | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/FlashlightController.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/FlashlightController.java
+index d307a4ceb78..cd0e19550a6 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/FlashlightController.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/FlashlightController.java
+@@ -94,11 +94,26 @@ public class FlashlightController {
+         tryInitCamera();
+     }
+ 
++    // The camera daemon on some legacy devices can be briefly unavailable
++    // during boot; retry instead of disabling the flashlight for good.
++    private static final int INIT_RETRY_DELAY_MS = 3000;
++    private static final int INIT_MAX_RETRIES = 20;
++    private int mInitRetries;
++
+     private void tryInitCamera() {
+         try {
+             mCameraId = getCameraId();
+         } catch (Throwable e) {
+             Log.e(TAG, "Couldn't initialize.", e);
++            if (mInitRetries++ < INIT_MAX_RETRIES) {
++                ensureHandler();
++                mHandler.postDelayed(new Runnable() {
++                    @Override
++                    public void run() {
++                        tryInitCamera();
++                    }
++                }, INIT_RETRY_DELAY_MS);
++            }
+             return;
+         }
+ 
+-- 
+2.53.0
+
