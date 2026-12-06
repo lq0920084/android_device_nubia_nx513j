@@ -1,8 +1,7 @@
 # Sensors
 PRODUCT_PACKAGES += \
     libjni_proximityCalibrate \
-    ProximityCalibrate \
-    sensors.msm8916
+    ProximityCalibrate
 
 # Permissions
 PRODUCT_COPY_FILES += \
