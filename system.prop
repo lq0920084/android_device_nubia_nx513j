@@ -14,7 +14,7 @@ persist.vendor.audio.fluence.voicerec=false
 persist.vendor.audio.fluence.speaker=false
 
 # Bluetooth
-qcom.bluetooth.soc=smd
+vendor.qcom.bluetooth.soc=smd
 ro.bluetooth.dun=true
 ro.bluetooth.hfp.ver=1.7
 ro.bluetooth.sap=true
@@ -80,3 +80,6 @@ wifi.interface=wlan0
 
 # Wi-Fi display
 persist.debug.wfd.enable=1
+
+# USB: legacy functionfs (no AIO) for adbd on 3.10
+sys.usb.ffs.aio_compat=1

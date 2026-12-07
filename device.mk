@@ -142,12 +142,14 @@ PRODUCT_AAPT_CONFIG := normal
 PRODUCT_AAPT_PREF_CONFIG := xxhdpi
 
 # Dalvik
-$(call inherit-product, frameworks/native/build/phone-xxhdpi-2048-dalvik-heap.mk)
+$(call inherit-product, frameworks/native/build/phone-xhdpi-2048-dalvik-heap.mk)
 
 # Display
 PRODUCT_PACKAGES += \
     android.hardware.graphics.allocator@2.0-impl \
     android.hardware.graphics.allocator@2.0-service \
+    android.hardware.graphics.composer@2.1-impl \
+    android.hardware.graphics.composer@2.1-service \
     android.hardware.graphics.mapper@2.0-impl \
     android.hardware.memtrack@1.0-impl \
     android.hardware.memtrack@1.0-service \
@@ -206,6 +208,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     init.qcom.usb.rc \
     init.qcom.rc \
+    init.nx513j.bt.sh \
     init.nx513j.wlan.sh \
     init.qcom.mem.sh \
     init.qcom.power.rc \
@@ -275,9 +278,13 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     libstlport \
     libboringssl-compat \
+    libskia \
     libzte_camera \
     libshim_atomic
 
+# NFC: the NX513J has no NFC chip (stock firmware ships none and the
+# bcm2079x at i2c 6-0076 NACKs); these configs come from the NX512J.
+ifeq ($(TARGET_HAS_NFC),true)
 # NFC packages
 PRODUCT_PACKAGES += \
     android.hardware.nfc@1.0-impl-bcm \
@@ -293,11 +300,13 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.nfc.xml:system/etc/permissions/android.hardware.nfc.xml \
     frameworks/native/data/etc/android.hardware.nfc.hce.xml:system/etc/permissions/android.hardware.nfc.hce.xml \
     $(LOCAL_PATH)/configs/nfc/libnfc-brcm-20795a10.conf:system/vendor/etc/libnfc-brcm-20795a10.conf \
-    $(LOCAL_PATH)/configs/nfc/libnfc-brcm.conf:system/vendor/etc/libnfc-brcm.conf
+    $(LOCAL_PATH)/configs/nfc/libnfc-brcm.conf:system/vendor/etc/libnfc-brcm.conf \
+    $(LOCAL_PATH)/configs/nfc/libnfc-brcm.conf:system/vendor/etc/libnfc-nci.conf
 
 # NFCEE access control
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/nfc/nfcee_access.xml:system/vendor/etc/nfcee_access.xml
+endif
 
 # IRQ balance
 PRODUCT_COPY_FILES += \
@@ -425,3 +434,7 @@ PRODUCT_DEFAULT_PROPERTY_OVERRIDES  += \
     ro.usb.vid=05c6
 
 $(call inherit-product, vendor/nubia/nx513j/nx513j-vendor.mk)
+
+# Privileged app permissions
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/privapp-permissions-nx513j.xml:system/vendor/etc/permissions/privapp-permissions-nx513j.xml

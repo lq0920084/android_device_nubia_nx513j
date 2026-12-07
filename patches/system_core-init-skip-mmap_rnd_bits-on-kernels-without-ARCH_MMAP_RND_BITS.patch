@@ -1,6 +1,6 @@
-From 2f8e3a4890f44dd2ff56129ab34b36f9cac34b75 Mon Sep 17 00:00:00 2001
+From f1e44abefa6fe852fa89beb27252f8dac186a992 Mon Sep 17 00:00:00 2001
 From: lq0920084 <lq0920084@gmail.com>
-Date: Mon, 7 Dec 2026 10:26:50 +0900
+Date: Mon, 7 Dec 2026 10:48:41 +0900
 Subject: [PATCH] init: skip mmap_rnd_bits on kernels without
  ARCH_MMAP_RND_BITS
 
@@ -8,26 +8,27 @@ Legacy 3.10 kernels have no /proc/sys/vm/mmap_rnd_bits; don't treat that
 as a security failure.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Change-Id: Ifb49d16ea25202efcf5290ffab27afb574a79385
+Change-Id: I7efa12b1c84fd2c2fc81cc39e9d462b423936f12
 ---
- init/init.cpp | 5 +++++
+ init/security.cpp | 5 +++++
  1 file changed, 5 insertions(+)
 
-diff --git a/init/init.cpp b/init/init.cpp
-index 35fc442d0..b5695b44c 100644
---- a/init/init.cpp
-+++ b/init/init.cpp
-@@ -429,6 +429,11 @@ static int set_mmap_rnd_bits_action(const std::vector<std::string>& args)
+diff --git a/init/security.cpp b/init/security.cpp
+index a3494a280..f2db399f2 100644
+--- a/init/security.cpp
++++ b/init/security.cpp
+@@ -176,6 +176,11 @@ Result<Success> SetMmapRndBitsAction(const BuiltinArguments&) {
      LOG(ERROR) << "Unknown architecture";
  #endif
  
-+    if (ret == -1 && access("/proc/sys/vm/mmap_rnd_bits", F_OK) != 0) {
++    if (access("/proc/sys/vm/mmap_rnd_bits", F_OK) != 0) {
 +        // Legacy 3.10 kernels have no ARCH_MMAP_RND_BITS; don't abort boot.
 +        LOG(WARNING) << "mmap_rnd_bits not supported by the kernel, skipping";
-+        ret = 0;
++        return Success();
 +    }
-     if (ret == -1) {
-         LOG(ERROR) << "Unable to set adequate mmap entropy value!";
-         security_failure();
+     LOG(FATAL) << "Unable to set adequate mmap entropy value!";
+     return Error();
+ }
 -- 
 2.53.0
+

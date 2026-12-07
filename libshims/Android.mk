@@ -33,3 +33,13 @@ LOCAL_MODULE := libshims_flp
 LOCAL_MODULE_TAGS := optional
 include $(BUILD_SHARED_LIBRARY)
 
+
+include $(CLEAR_VARS)
+LOCAL_SRC_FILES := \
+    skia/skia_stub.c
+LOCAL_MODULE := libskia
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_VENDOR_MODULE := true
+LOCAL_32_BIT_ONLY := true
+LOCAL_MODULE_TAGS := optional
+include $(BUILD_SHARED_LIBRARY)

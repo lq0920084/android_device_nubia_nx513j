@@ -1,4 +1,4 @@
-From 2db2061d3dbae26e00795ddf3f6d0b9a78063afc Mon Sep 17 00:00:00 2001
+From 5e608c7fb0d3bb50b31de124e9b3749083c5e9ce Mon Sep 17 00:00:00 2001
 From: lq0920084 <lq0920084@gmail.com>
 Date: Mon, 7 Dec 2026 10:26:50 +0900
 Subject: [PATCH] SettingsLib: request window features before super.onCreate()
@@ -15,10 +15,10 @@ Change-Id: I59e0d6a015bf59cdbc53a9f1b981ceef53308c36
  1 file changed, 8 insertions(+), 4 deletions(-)
 
 diff --git a/packages/SettingsLib/src/com/android/settingslib/drawer/SettingsDrawerActivity.java b/packages/SettingsLib/src/com/android/settingslib/drawer/SettingsDrawerActivity.java
-index 190f5e6d140..1baad9a294c 100644
+index 68ead09d9d5..49fcbf79ca4 100644
 --- a/packages/SettingsLib/src/com/android/settingslib/drawer/SettingsDrawerActivity.java
 +++ b/packages/SettingsLib/src/com/android/settingslib/drawer/SettingsDrawerActivity.java
-@@ -62,15 +62,19 @@ public class SettingsDrawerActivity extends Activity {
+@@ -61,15 +61,19 @@ public class SettingsDrawerActivity extends Activity {
  
      @Override
      protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -40,7 +40,8 @@ index 190f5e6d140..1baad9a294c 100644
 +
 +        long startTime = System.currentTimeMillis();
          super.setContentView(R.layout.settings_with_drawer);
-         mContentHeaderContainer = (FrameLayout) findViewById(R.id.content_header_container);
+         mContentHeaderContainer = findViewById(R.id.content_header_container);
  
 -- 
 2.53.0
+

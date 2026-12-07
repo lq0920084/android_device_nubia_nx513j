@@ -14,4 +14,4 @@
 # limitations under the License.
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/full_nx513j.mk
+    $(LOCAL_DIR)/lineage_nx513j.mk

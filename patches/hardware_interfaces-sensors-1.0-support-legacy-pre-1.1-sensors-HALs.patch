@@ -1,4 +1,4 @@
-From 0f835b09ee965a3be91136ec663dea63243433dc Mon Sep 17 00:00:00 2001
+From 9362fd882dada72f193048ca8dadbe6fcde0d5c6 Mon Sep 17 00:00:00 2001
 From: lq0920084 <lq0920084@gmail.com>
 Date: Mon, 7 Dec 2026 10:26:50 +0900
 Subject: [PATCH] sensors: 1.0: support legacy (pre-1.1) sensors HALs
@@ -108,3 +108,4 @@ index be00a961..fc54516b 100644
      std::mutex mPollLock;
 -- 
 2.53.0
+

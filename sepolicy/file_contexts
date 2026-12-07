@@ -16,3 +16,4 @@
 # NX513J compass
 /system/vendor/bin/akmd09911                   u:object_r:akmd_exec:s0
 /dev/akm09911(_dev)?                           u:object_r:sensors_device:s0
+/system/vendor/bin/init\.nx513j\.bt\.sh u:object_r:qti_init_shell_exec:s0
