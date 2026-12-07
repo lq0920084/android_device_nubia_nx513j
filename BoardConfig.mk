@@ -179,6 +179,8 @@ USE_DEVICE_SPECIFIC_GPS := true
 
 #SElinux
 include device/qcom/sepolicy-legacy/sepolicy.mk
+# The legacy qcom policy predates Treble neverallows (SELinux is permissive)
+SELINUX_IGNORE_NEVERALLOWS := true
 
 BOARD_SEPOLICY_DIRS += \
     device/nubia/nx513j/sepolicy
@@ -205,17 +207,15 @@ TARGET_RECOVERY_PIXEL_FORMAT := ABGR_8888
 TARGET_RELEASETOOLS_EXTENSIONS := $(VENDOR_PATH)
 
 # Properties
-TARGET_SYSTEM_PROP += $(VENDOR_PATH)/system.prop
+# Treble: device properties go to /vendor/build.prop (vendor_prop.mk)
+BOARD_PROPERTY_OVERRIDES_SPLIT_ENABLED := true
+
+# VINTF: assembled into /vendor/etc/vintf/manifest.xml (adds the sepolicy version)
+DEVICE_MANIFEST_FILE := $(VENDOR_PATH)/manifest.xml
 
 # SHIM
-TARGET_LD_SHIM_LIBS := /vendor/lib/libqomx_jpegenc.so|libboringssl-compat.so \
-    /vendor/lib/libmmqjpeg_codec.so|libboringssl-compat.so \
-    /vendor/lib/hw/camera.msm8916.so|libzte_camera.so \
-    /vendor/lib/libmmcamera2_sensor_modules.so|libzte_camera.so \
-    /vendor/lib/libbuffer_manager.so|libzte_camera.so \
-    /vendor/lib/libmmcamera2_stats_modules.so|libzte_camera.so \
-    /vendor/lib64/libizat_core.so|libshim_gps.so \
-    /vendor/lib64/libizat_core.so|libshims_flp.so
+# No TARGET_LD_SHIM_LIBS: GSI linkers do not support them. The missing
+# symbols are provided by libgps.utils (izat) and libcryptv (jpeg codec).
 
 # Widevine
 BOARD_WIDEVINE_OEMCRYPTO_LEVEL := 3

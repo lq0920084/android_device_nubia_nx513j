@@ -1,0 +1,38 @@
+From c27ca35a5d602174630f546f4c7b42939523ce28 Mon Sep 17 00:00:00 2001
+From: lq0920084 <lq0920084@gmail.com>
+Date: Mon, 7 Dec 2026 15:35:59 +0900
+Subject: [PATCH] releasetools: allow vendors to skip compatibility.zip
+
+Legacy devices that enable Treble on an older kernel fail the kernel
+requirements of the framework compatibility matrix, so recovery refuses
+the OTA package. Skip compatibility.zip when the vendor build.prop sets
+ro.vendor.ota.skip_compatibility_check=true.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: Ie4492ea7be9c64fcb8507b3eea4e93471b59ecc6
+---
+ tools/releasetools/ota_from_target_files.py | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/tools/releasetools/ota_from_target_files.py b/tools/releasetools/ota_from_target_files.py
+index be0e79868..5aa4c21e3 100755
+--- a/tools/releasetools/ota_from_target_files.py
++++ b/tools/releasetools/ota_from_target_files.py
+@@ -697,6 +697,14 @@ def AddCompatibilityArchiveIfTrebleEnabled(target_zip, output_zip, target_info,
+   if not HasTrebleEnabled(target_zip, target_info):
+     return
+ 
++  # Legacy devices running Treble on an older kernel fail the kernel
++  # requirements of the framework compatibility matrix; recovery would
++  # then refuse the package. They can opt out with this vendor property.
++  if target_info.info_dict.get("vendor.build.prop", {}).get(
++      "ro.vendor.ota.skip_compatibility_check") == "true":
++    print("Skipping compatibility.zip (ro.vendor.ota.skip_compatibility_check)")
++    return
++
+   # We don't support OEM thumbprint in Treble world (which calculates
+   # fingerprints in a different way as shown in CalculateFingerprint()).
+   assert not target_info.oem_props
+-- 
+2.53.0
+

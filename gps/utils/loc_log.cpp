@@ -50,6 +50,12 @@ const char TO_MODEM[]   = "--->";
 const char FROM_MODEM[] = "<---";
 const char TO_AFW[]     = "<===";
 const char EXIT_TAG[]   = "Exiting";
+// Exported for the stock izat blobs, which expect the older
+// libgps.utils ABI (formerly provided by an LD_SHIM_LIBS shim).
+// EXIT_ERROR_TAG below is exported through its declaration in log_util.h.
+const char* get_process_name(void) {
+    return "unknown";
+}
 const char ENTRY_TAG[]  = "Entering";
 const char EXIT_ERROR_TAG[]  = "Exiting with error";
 
