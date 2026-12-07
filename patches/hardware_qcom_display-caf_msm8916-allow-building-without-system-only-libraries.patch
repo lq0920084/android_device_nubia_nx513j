@@ -1,4 +1,4 @@
-From 35873ea27a53abd99e0964190e98549f636e841a Mon Sep 17 00:00:00 2001
+From 8e9c06f1858d277184f8684c4f3d9498da1448a6 Mon Sep 17 00:00:00 2001
 From: lq0920084 <lq0920084@gmail.com>
 Date: Mon, 7 Dec 2026 17:30:25 +0900
 Subject: [PATCH] msm8916: allow building without system-only libraries
@@ -19,10 +19,10 @@ Change-Id: I2b36e99026d6561e7367fb9283e5fdb7bb1ae5be
  libgralloc/Android.mk             |  8 ++++++--
  libhwcomposer/Android.mk          | 13 ++++++++++++-
  libhwcomposer/hwc_dump_layers.cpp |  4 ++--
- libhwcomposer/hwc_qclient.cpp     |  6 ++++++
+ libhwcomposer/hwc_qclient.cpp     | 12 ++++++++++++
  libhwcomposer/hwc_qclient.h       |  6 ++++++
  libqdutils/Android.mk             | 12 ++++++++++++
- 6 files changed, 44 insertions(+), 5 deletions(-)
+ 6 files changed, 50 insertions(+), 5 deletions(-)
 
 diff --git a/libgralloc/Android.mk b/libgralloc/Android.mk
 index a8378baa4..f34298465 100644
@@ -103,10 +103,23 @@ index c18aefc1a..f7bc121b9 100644
          bool bResult = false;
          char dumpFilename[PATH_MAX];
 diff --git a/libhwcomposer/hwc_qclient.cpp b/libhwcomposer/hwc_qclient.cpp
-index 5a8d7e5a6..99b0cac4e 100644
+index ee23da13c..21ca76dcb 100644
 --- a/libhwcomposer/hwc_qclient.cpp
 +++ b/libhwcomposer/hwc_qclient.cpp
-@@ -52,7 +52,9 @@ namespace qClient {
+@@ -37,6 +37,12 @@
+ #include <display_config.h>
+ #include <hwc_qdcm.h>
+ 
++#ifndef FALLTHROUGH_INTENDED
++/* Normally comes in through the media headers, which are left out with
++ * QCOM_HWC_NO_SYSTEM_LIBS. */
++#define FALLTHROUGH_INTENDED [[clang::fallthrough]]
++#endif
++
+ #define QCLIENT_DEBUG 0
+ #define FILE_MAX_MDSSBW_FLAG \
+     "/sys/devices/virtual/graphics/fb0/mdp/bw_mode_bitmap"
+@@ -52,7 +58,9 @@ namespace qClient {
  
  // ----------------------------------------------------------------------------
  QClient::QClient(hwc_context_t *ctx) : mHwcContext(ctx),
@@ -116,7 +129,7 @@ index 5a8d7e5a6..99b0cac4e 100644
          mCamDeathNotifier(new CamDeathNotifier())
  {
      ALOGD_IF(QCLIENT_DEBUG, "QClient Constructor invoked");
-@@ -64,9 +66,11 @@ QClient::~QClient()
+@@ -64,9 +72,11 @@ QClient::~QClient()
  }
  
  static void securing(hwc_context_t *ctx, uint32_t startEnd) {
@@ -128,7 +141,7 @@ index 5a8d7e5a6..99b0cac4e 100644
  
      ctx->mDrawLock.lock();
      ctx->mSecuring = startEnd;
-@@ -91,6 +95,7 @@ static void unsecuring(hwc_context_t *ctx, uint32_t startEnd) {
+@@ -91,6 +101,7 @@ static void unsecuring(hwc_context_t *ctx, uint32_t startEnd) {
          ctx->proc->invalidate(ctx->proc);
  }
  
@@ -136,7 +149,7 @@ index 5a8d7e5a6..99b0cac4e 100644
  void QClient::MPDeathNotifier::died() {
      mHwcContext->mDrawLock.lock();
      ALOGD_IF(QCLIENT_DEBUG, "Media Player died");
-@@ -100,6 +105,7 @@ void QClient::MPDeathNotifier::died() {
+@@ -100,6 +111,7 @@ void QClient::MPDeathNotifier::died() {
      if(mHwcContext->proc)
          mHwcContext->proc->invalidate(mHwcContext->proc);
  }

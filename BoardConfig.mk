@@ -42,6 +42,10 @@ BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432
 BOARD_CACHEIMAGE_PARTITION_SIZE := 268435456
 BOARD_PERSISTIMAGE_PARTITION_SIZE := 8388608
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432
+# Mount points for the fstab: with a system-as-root image the root
+# directory comes from the system image
+BOARD_ROOT_EXTRA_FOLDERS := firmware persist
+
 BOARD_SYSTEMIMAGE_PARTITION_SIZE := 3221225472 # 3 GiB, repartitioned (p31)
 BOARD_VENDORIMAGE_PARTITION_SIZE := 1744830464 # old system partition (p22), repartitioned
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
@@ -83,8 +87,6 @@ LZMA_RAMDISK_TARGETS := recovery
 # sdclang is not in the LineageOS 15.1 manifest
 TARGET_USES_SDCLANG := false
 
-#copy device based Generic.kl to TARGET_OUT,thanks ==>@dianlujitao
-PRODUCT_COPY_FILES := $(filter-out frameworks/base/data/keyboards/Generic.kl:system/usr/keylayout/Generic.kl , $(PRODUCT_COPY_FILES))
 
 # Lights
 TARGET_PROVIDES_LIBLIGHT := true
@@ -105,7 +107,7 @@ TARGET_CPU_ABI2 :=
 TARGET_CPU_VARIANT := cortex-a53
 
 TARGET_2ND_ARCH := arm
-TARGET_2ND_ARCH_VARIANT := armv7-a-neon
+TARGET_2ND_ARCH_VARIANT := armv8-a
 TARGET_2ND_CPU_ABI := armeabi-v7a
 TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_2ND_CPU_VARIANT := cortex-a53
@@ -133,7 +135,7 @@ TARGET_RIL_VARIANT := caf
 # Audio
 AUDIO_FEATURE_LOW_LATENCY_PRIMARY := true
 BOARD_USES_ALSA_AUDIO := true
-USE_CUSTOM_AUDIO_POLICY := 1
+USE_XML_AUDIO_POLICY_CONF := 1
 BOARD_USES_GENERIC_AUDIO := true
 TARGET_USES_QCOM_MM_AUDIO := true
 AUDIO_FEATURE_ENABLED_MULTI_VOICE_SESSIONS := true

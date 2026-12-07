@@ -60,4 +60,6 @@ PRODUCT_PROPERTY_OVERRIDES += \
     wifi.interface=wlan0 \
     persist.debug.wfd.enable=1 \
     sys.usb.ffs.aio_compat=1 \
+    persist.adb.nonblocking_ffs=0 \
+    ro.adb.nonblocking_ffs=0 \
     ro.vendor.ota.skip_compatibility_check=true

@@ -1,28 +1,27 @@
-From eb75d5743a445715a3d9f15d7165a5fcebe10169 Mon Sep 17 00:00:00 2001
+From a9fabe95dd0b0d310cbafd62ba0a57b30bdeccdd Mon Sep 17 00:00:00 2001
 From: lq0920084 <lq0920084@gmail.com>
-Date: Mon, 7 Dec 2026 16:46:22 +0900
+Date: Mon, 7 Dec 2026 18:45:20 +0900
 Subject: [PATCH] sensors: 1.0: let the service read input devices
 
-Legacy sensors HALs read their events from /dev/input/event*, which is
-root:input 0660. Passthrough HALs ran in system_server, which has the
-input group; the binderized service did not.
+Some legacy sensor HALs read their events straight from
+/dev/input/event*, which needs the input group.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Change-Id: Ic70db21f28e9d9162ddd63708be99163e5e0cddc
+Change-Id: I74883de97d43785f54332951ad609724b50ddfc8
 ---
  sensors/1.0/default/android.hardware.sensors@1.0-service.rc | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/sensors/1.0/default/android.hardware.sensors@1.0-service.rc b/sensors/1.0/default/android.hardware.sensors@1.0-service.rc
-index b54842d6..3af41159 100644
+index db340af5c..03de0d642 100644
 --- a/sensors/1.0/default/android.hardware.sensors@1.0-service.rc
 +++ b/sensors/1.0/default/android.hardware.sensors@1.0-service.rc
 @@ -1,6 +1,6 @@
  service vendor.sensors-hal-1-0 /vendor/bin/hw/android.hardware.sensors@1.0-service
      class hal
      user system
--    group system wakelock
-+    group system wakelock input
+-    group system wakelock uhid
++    group system wakelock uhid input
      capabilities BLOCK_SUSPEND
      rlimit rtprio 10 10
 -- 

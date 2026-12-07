@@ -1,24 +1,24 @@
-From c27ca35a5d602174630f546f4c7b42939523ce28 Mon Sep 17 00:00:00 2001
+From d45b3744fa93767d2f46e06887030b08d494a0a9 Mon Sep 17 00:00:00 2001
 From: lq0920084 <lq0920084@gmail.com>
-Date: Mon, 7 Dec 2026 15:35:59 +0900
+Date: Mon, 7 Dec 2026 18:45:20 +0900
 Subject: [PATCH] releasetools: allow vendors to skip compatibility.zip
 
-Legacy devices that enable Treble on an older kernel fail the kernel
-requirements of the framework compatibility matrix, so recovery refuses
-the OTA package. Skip compatibility.zip when the vendor build.prop sets
-ro.vendor.ota.skip_compatibility_check=true.
+Legacy devices running Treble on an older kernel fail the kernel
+requirements of the framework compatibility matrix, so recovery would
+refuse the package. Let them opt out with
+ro.vendor.ota.skip_compatibility_check=true in the vendor build.prop.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Change-Id: Ie4492ea7be9c64fcb8507b3eea4e93471b59ecc6
+Change-Id: I92dd01bbbff6887663b6fe401967dfdd90fdd130
 ---
  tools/releasetools/ota_from_target_files.py | 8 ++++++++
  1 file changed, 8 insertions(+)
 
 diff --git a/tools/releasetools/ota_from_target_files.py b/tools/releasetools/ota_from_target_files.py
-index be0e79868..5aa4c21e3 100755
+index 0cff60f1a..b39036cf5 100755
 --- a/tools/releasetools/ota_from_target_files.py
 +++ b/tools/releasetools/ota_from_target_files.py
-@@ -697,6 +697,14 @@ def AddCompatibilityArchiveIfTrebleEnabled(target_zip, output_zip, target_info,
+@@ -838,6 +838,14 @@ def AddCompatibilityArchiveIfTrebleEnabled(target_zip, output_zip, target_info,
    if not HasTrebleEnabled(target_zip, target_info):
      return
  
@@ -30,9 +30,9 @@ index be0e79868..5aa4c21e3 100755
 +    print("Skipping compatibility.zip (ro.vendor.ota.skip_compatibility_check)")
 +    return
 +
-   # We don't support OEM thumbprint in Treble world (which calculates
-   # fingerprints in a different way as shown in CalculateFingerprint()).
-   assert not target_info.oem_props
+   # Skip adding the compatibility package as a workaround for b/114240221. The
+   # compatibility will always fail on devices without qualified kernels.
+   if OPTIONS.skip_compatibility_check:
 -- 
 2.53.0
 
