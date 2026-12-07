@@ -1,0 +1,88 @@
+From a421facf7c2eee7b73b8c5f4103856a998e57f3d Mon Sep 17 00:00:00 2001
+From: lq0920084 <lq0920084@gmail.com>
+Date: Mon, 7 Dec 2026 17:30:10 +0900
+Subject: [PATCH] camera: device: 1.0-legacy: pass pre-N video metadata handles
+ over HIDL
+
+Pre-N HAL1s (e.g. the stock msm8939 Lollipop camera HAL) fill video
+metadata buffers with kMetadataBufferTypeCameraSource and a pointer to a
+native handle, a new one for every frame. The impl forwarded those as
+plain data, so with a binderized provider the framework received a
+pointer into another process and cameraserver crashed when it returned
+the frame (releaseRecordingFrameHandle -> writeNativeHandleNoDup).
+
+Send such frames as kMetadataBufferTypeNativeHandleSource with the handle
+passed over HIDL, and put the HAL's own metadata back before handing a
+returned frame to the HAL.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: Ie488fcaa2f17119568efce2562db6b4f31fa8f76
+---
+ camera/device/1.0-legacy/CameraDevice.cpp   | 20 ++++++++++++++++++++
+ camera/device/1.0-legacy/CameraDevice_1_0.h | 12 ++++++++++++
+ 2 files changed, 32 insertions(+)
+
+diff --git a/camera/device/1.0-legacy/CameraDevice.cpp b/camera/device/1.0-legacy/CameraDevice.cpp
+index 7140ee8..66484fb 100644
+--- a/camera/device/1.0-legacy/CameraDevice.cpp
++++ b/camera/device/1.0-legacy/CameraDevice.cpp
+@@ -511,6 +511,13 @@ void CameraDevice::sDataCbTimestamp(nsecs_t timestamp, int32_t msg_type,
+                     ((uint8_t*) mem->mHidlHeapMemData + index * mem->mBufSize);
+             if (md->eType == kMetadataBufferTypeNativeHandleSource) {
+                 handle = md->pHandle;
++            } else if (md->eType == kMetadataBufferTypeCameraSource && md->pHandle) {
++                // Legacy HAL: see mLegacyVideoHandles
++                Mutex::Autolock _l(object->mLegacyVideoLock);
++                object->mLegacyVideoHandles[legacyVideoKey(mem->handle.mId, index)] =
++                        md->pHandle;
++                md->eType = kMetadataBufferTypeNativeHandleSource;
++                handle = md->pHandle;
+             }
+         }
+     }
+@@ -853,6 +860,19 @@ void CameraDevice::releaseRecordingFrameLocked(
+             return;
+         }
+         void *data = ((uint8_t *) camMemory->mHidlHeapMemData) + bufferIndex * camMemory->mBufSize;
++        {
++            // Legacy HAL: hand back the metadata it wrote (the handle we got
++            // from the framework is a copy and is closed by HIDL)
++            Mutex::Autolock _l(mLegacyVideoLock);
++            auto legacy = mLegacyVideoHandles.find(legacyVideoKey(memId, bufferIndex));
++            if (legacy != mLegacyVideoHandles.end()) {
++                VideoNativeHandleMetadata* md = (VideoNativeHandleMetadata*) data;
++                md->eType = kMetadataBufferTypeCameraSource;
++                md->pHandle = legacy->second;
++                mLegacyVideoHandles.erase(legacy);
++                handle = nullptr;
++            }
++        }
+         if (handle) {
+             VideoNativeHandleMetadata* md = (VideoNativeHandleMetadata*) data;
+             if (md->eType == kMetadataBufferTypeNativeHandleSource) {
+diff --git a/camera/device/1.0-legacy/CameraDevice_1_0.h b/camera/device/1.0-legacy/CameraDevice_1_0.h
+index a8879d4..7a17ccd 100644
+--- a/camera/device/1.0-legacy/CameraDevice_1_0.h
++++ b/camera/device/1.0-legacy/CameraDevice_1_0.h
+@@ -171,6 +171,18 @@ private:
+ 
+     bool mMetadataMode = false;
+ 
++    // Pre-N HAL1s fill video metadata buffers with the old
++    // kMetadataBufferTypeCameraSource type and a native handle pointer
++    // (a new handle for every frame). That pointer means nothing outside
++    // this process, so such frames are sent to the framework as
++    // kMetadataBufferTypeNativeHandleSource with the handle passed over
++    // HIDL, and the HAL's own metadata is put back when the frame returns.
++    mutable Mutex mLegacyVideoLock;
++    std::unordered_map<uint64_t, native_handle_t*> mLegacyVideoHandles;
++    static uint64_t legacyVideoKey(uint32_t memId, uint32_t index) {
++        return (uint64_t) memId << 32 | index;
++    }
++
+     mutable Mutex mBatchLock;
+     // Start of protection scope for mBatchLock
+     uint32_t mBatchSize = 0; // 0 for non-batch mode, set to other value to start batching
+-- 
+2.53.0
+

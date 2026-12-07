@@ -1,0 +1,207 @@
+From 35873ea27a53abd99e0964190e98549f636e841a Mon Sep 17 00:00:00 2001
+From: lq0920084 <lq0920084@gmail.com>
+Date: Mon, 7 Dec 2026 17:30:25 +0900
+Subject: [PATCH] msm8916: allow building without system-only libraries
+
+For Treble/GSI use, where vendor processes only get VNDK libraries and
+same-process HALs only VNDK-SP and LLNDK ones:
+
+- gralloc/memalloc: take MDPVersion and QCCompositionType from a static
+  libqdutils_mdpver instead of linking libqdutils (libui, libbinder);
+  gralloc did not use libqdutils at all.
+- hwcomposer: with TARGET_DISPLAY_NO_SYSTEM_LIBS, drop libmedia (only the
+  media player death notifier used it) and libhwui (only the PNG layer
+  dump used its skia; raw dumps still work).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I2b36e99026d6561e7367fb9283e5fdb7bb1ae5be
+---
+ libgralloc/Android.mk             |  8 ++++++--
+ libhwcomposer/Android.mk          | 13 ++++++++++++-
+ libhwcomposer/hwc_dump_layers.cpp |  4 ++--
+ libhwcomposer/hwc_qclient.cpp     |  6 ++++++
+ libhwcomposer/hwc_qclient.h       |  6 ++++++
+ libqdutils/Android.mk             | 12 ++++++++++++
+ 6 files changed, 44 insertions(+), 5 deletions(-)
+
+diff --git a/libgralloc/Android.mk b/libgralloc/Android.mk
+index a8378baa4..f34298465 100644
+--- a/libgralloc/Android.mk
++++ b/libgralloc/Android.mk
+@@ -23,7 +23,7 @@ LOCAL_VENDOR_MODULE           := true
+ LOCAL_MODULE_TAGS             := optional
+ LOCAL_C_INCLUDES              := $(common_includes) $(kernel_includes)
+ LOCAL_SHARED_LIBRARIES        := $(common_libs) libmemalloc libqdMetaData
+-LOCAL_SHARED_LIBRARIES        += libqdutils libGLESv1_CM
++LOCAL_SHARED_LIBRARIES        += libGLESv1_CM
+ LOCAL_CFLAGS                  := $(common_flags) -DLOG_TAG=\"qdgralloc\"
+ LOCAL_ADDITIONAL_DEPENDENCIES := $(common_deps) $(kernel_deps)
+ LOCAL_SRC_FILES               := gpu.cpp gralloc.cpp framebuffer.cpp mapper.cpp
+@@ -39,7 +39,11 @@ LOCAL_MODULE                  := libmemalloc
+ LOCAL_MODULE_TAGS             := optional
+ LOCAL_VENDOR_MODULE           := true
+ LOCAL_C_INCLUDES              := $(common_includes) $(kernel_includes)
+-LOCAL_SHARED_LIBRARIES        := $(common_libs) libqdutils libdl
++# Same-process HAL (loaded into system processes through the mapper): only
++# VNDK-SP/LLNDK libraries, so MDPVersion comes from a static library
++# instead of libqdutils (which needs libui and libbinder).
++LOCAL_SHARED_LIBRARIES        := $(common_libs) libdl
++LOCAL_STATIC_LIBRARIES        := libqdutils_mdpver
+ LOCAL_CFLAGS                  := $(common_flags) -DLOG_TAG=\"qdmemalloc\"
+ LOCAL_ADDITIONAL_DEPENDENCIES := $(common_deps) $(kernel_deps)
+ LOCAL_SRC_FILES               := ionalloc.cpp alloc_controller.cpp
+diff --git a/libhwcomposer/Android.mk b/libhwcomposer/Android.mk
+index 6774ffa12..e240aa5bc 100644
+--- a/libhwcomposer/Android.mk
++++ b/libhwcomposer/Android.mk
+@@ -20,13 +20,24 @@ endif
+ LOCAL_SHARED_LIBRARIES        := $(common_libs) libEGL liboverlay \
+                                  libhdmi libqdutils libhardware_legacy \
+                                  libdl libmemalloc libqservice libsync \
+-                                 libbinder libmedia libbfqio
++                                 libbinder libbfqio
+ 
+ LOCAL_CFLAGS                  := $(common_flags) -DLOG_TAG=\"qdhwcomposer\" -Wno-absolute-value \
+                                  -Wno-float-conversion -Wno-unused-parameter
+ 
++ifeq ($(TARGET_DISPLAY_NO_SYSTEM_LIBS),true)
++# Treble/GSI: libmedia and libhwui are system-only libraries, not usable by
++# vendor processes. Drops the media player death notifier (secure mode
++# reset) and the PNG layer dump (skia, from libhwui); raw dumps still work.
++LOCAL_CFLAGS                  += -DQCOM_HWC_NO_SYSTEM_LIBS
++else
++LOCAL_SHARED_LIBRARIES        += libmedia
++endif
++
+ ifeq ($(TARGET_USES_QCOM_BSP),true)
++ifneq ($(TARGET_DISPLAY_NO_SYSTEM_LIBS),true)
+ LOCAL_SHARED_LIBRARIES += libhwui
++endif
+ ifeq ($(GET_FRAMEBUFFER_FORMAT_FROM_HWC),true)
+     LOCAL_CFLAGS += -DGET_FRAMEBUFFER_FORMAT_FROM_HWC
+ endif
+diff --git a/libhwcomposer/hwc_dump_layers.cpp b/libhwcomposer/hwc_dump_layers.cpp
+index c18aefc1a..f7bc121b9 100644
+--- a/libhwcomposer/hwc_dump_layers.cpp
++++ b/libhwcomposer/hwc_dump_layers.cpp
+@@ -36,7 +36,7 @@
+ #include <cutils/log.h>
+ #include <sys/stat.h>
+ #include <comptype.h>
+-#ifdef QTI_BSP
++#if defined(QTI_BSP) && !defined(QCOM_HWC_NO_SYSTEM_LIBS)
+ // Ignore W(float)conversion errors for external headers
+ #pragma GCC diagnostic push
+ #pragma GCC diagnostic ignored "-Wconversion"
+@@ -315,7 +315,7 @@ void HwcDebug::dumpLayer(size_t layerIndex, hwc_layer_1_t hwLayers[])
+     }
+ 
+     getHalPixelFormatStr(hnd->format, pixFormatStr, sizeof(pixFormatStr));
+-#ifdef QTI_BSP
++#if defined(QTI_BSP) && !defined(QCOM_HWC_NO_SYSTEM_LIBS)
+     if (needDumpPng && hnd->base) {
+         bool bResult = false;
+         char dumpFilename[PATH_MAX];
+diff --git a/libhwcomposer/hwc_qclient.cpp b/libhwcomposer/hwc_qclient.cpp
+index 5a8d7e5a6..99b0cac4e 100644
+--- a/libhwcomposer/hwc_qclient.cpp
++++ b/libhwcomposer/hwc_qclient.cpp
+@@ -52,7 +52,9 @@ namespace qClient {
+ 
+ // ----------------------------------------------------------------------------
+ QClient::QClient(hwc_context_t *ctx) : mHwcContext(ctx),
++#ifndef QCOM_HWC_NO_SYSTEM_LIBS
+         mMPDeathNotifier(new MPDeathNotifier(ctx)),
++#endif
+         mCamDeathNotifier(new CamDeathNotifier())
+ {
+     ALOGD_IF(QCLIENT_DEBUG, "QClient Constructor invoked");
+@@ -64,9 +66,11 @@ QClient::~QClient()
+ }
+ 
+ static void securing(hwc_context_t *ctx, uint32_t startEnd) {
++#ifndef QCOM_HWC_NO_SYSTEM_LIBS
+     //The only way to make this class in this process subscribe to media
+     //player's death.
+     IMediaDeathNotifier::getMediaPlayerService();
++#endif
+ 
+     ctx->mDrawLock.lock();
+     ctx->mSecuring = startEnd;
+@@ -91,6 +95,7 @@ static void unsecuring(hwc_context_t *ctx, uint32_t startEnd) {
+         ctx->proc->invalidate(ctx->proc);
+ }
+ 
++#ifndef QCOM_HWC_NO_SYSTEM_LIBS
+ void QClient::MPDeathNotifier::died() {
+     mHwcContext->mDrawLock.lock();
+     ALOGD_IF(QCLIENT_DEBUG, "Media Player died");
+@@ -100,6 +105,7 @@ void QClient::MPDeathNotifier::died() {
+     if(mHwcContext->proc)
+         mHwcContext->proc->invalidate(mHwcContext->proc);
+ }
++#endif
+ 
+ static android::status_t screenRefresh(hwc_context_t *ctx) {
+     status_t result = NO_INIT;
+diff --git a/libhwcomposer/hwc_qclient.h b/libhwcomposer/hwc_qclient.h
+index c1371f5cf..7ab02291e 100644
+--- a/libhwcomposer/hwc_qclient.h
++++ b/libhwcomposer/hwc_qclient.h
+@@ -35,7 +35,9 @@
+ #include <cutils/log.h>
+ #include <utils/RefBase.h>
+ #include <binder/IServiceManager.h>
++#ifndef QCOM_HWC_NO_SYSTEM_LIBS
+ #include <media/IMediaDeathNotifier.h>
++#endif
+ #include <IQClient.h>
+ 
+ struct hwc_context_t;
+@@ -60,6 +62,7 @@ public:
+     };
+ 
+ private:
++#ifndef QCOM_HWC_NO_SYSTEM_LIBS
+     //Notifies of Media Player death
+     class MPDeathNotifier : public android::IMediaDeathNotifier {
+     public:
+@@ -67,9 +70,12 @@ private:
+         virtual void died();
+         hwc_context_t *mHwcContext;
+     };
++#endif
+ 
+     hwc_context_t *mHwcContext;
++#ifndef QCOM_HWC_NO_SYSTEM_LIBS
+     const android::sp<android::IMediaDeathNotifier> mMPDeathNotifier;
++#endif
+     const android::sp<QClient::CamDeathNotifier>  mCamDeathNotifier;
+ };
+ }; // namespace qClient
+diff --git a/libqdutils/Android.mk b/libqdutils/Android.mk
+index a789de16c..9447fa51d 100644
+--- a/libqdutils/Android.mk
++++ b/libqdutils/Android.mk
+@@ -18,6 +18,18 @@ LOCAL_SRC_FILES               := profiler.cpp mdp_version.cpp \
+                                  cb_swap_rect.cpp
+ include $(BUILD_SHARED_LIBRARY)
+ 
++# MDPVersion and QCCompositionType only, linked statically into libmemalloc (see libgralloc).
++include $(CLEAR_VARS)
++LOCAL_MODULE                  := libqdutils_mdpver
++LOCAL_MODULE_TAGS             := optional
++LOCAL_VENDOR_MODULE           := true
++LOCAL_SHARED_LIBRARIES        := $(common_libs)
++LOCAL_C_INCLUDES              := $(common_includes) $(kernel_includes)
++LOCAL_CFLAGS                  := $(common_flags) -DLOG_TAG=\"qdutils\" -Wno-float-conversion
++LOCAL_ADDITIONAL_DEPENDENCIES := $(common_deps)
++LOCAL_SRC_FILES               := mdp_version.cpp comptype.cpp
++include $(BUILD_STATIC_LIBRARY)
++
+ include $(CLEAR_VARS)
+ 
+ LOCAL_COPY_HEADERS_TO           := $(common_header_export_path)
+-- 
+2.53.0
+

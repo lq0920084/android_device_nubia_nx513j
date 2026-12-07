@@ -1,0 +1,48 @@
+From 7a74fd43d531bf2fb052e01804e84927b19a75a0 Mon Sep 17 00:00:00 2001
+From: lq0920084 <lq0920084@gmail.com>
+Date: Mon, 7 Dec 2026 17:14:37 +0900
+Subject: [PATCH] sensorservice: libsensorndkbridge: use one looper per thread
+
+The bridge handed the same ALooper to every thread. A client that polls
+from several threads (the stock msm8939 camera stats module runs two
+sensor threads) only wakes one of them per ALooper_wake(); the other
+never returns from ALooper_pollOnce(), and joining it hangs. Give each
+thread its own looper, as the NDK does.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I6b4a69805d4b271b50b880028f8567216f7dd8a2
+---
+ sensorservice/libsensorndkbridge/ASensorManager.cpp | 13 ++++++++-----
+ 1 file changed, 8 insertions(+), 5 deletions(-)
+
+diff --git a/sensorservice/libsensorndkbridge/ASensorManager.cpp b/sensorservice/libsensorndkbridge/ASensorManager.cpp
+index 5f678be..2e9c647 100644
+--- a/sensorservice/libsensorndkbridge/ASensorManager.cpp
++++ b/sensorservice/libsensorndkbridge/ASensorManager.cpp
+@@ -415,15 +415,18 @@ int ASensor_getHighestDirectReportRateLevel(ASensor const* sensor) {
+ }
+ #endif
+ 
++// One looper per thread, as in the NDK. With a single shared looper, a
++// process polling from several threads only wakes one of them per
++// ALooper_wake(), and the others never return from ALooper_pollOnce().
++// Loopers are never freed: event queues keep raw pointers to them.
+ static ALooper *getTheLooper() {
+-    static ALooper *sLooper = NULL;
++    static thread_local ALooper *tLooper = NULL;
+ 
+-    Mutex::Autolock autoLock(gLock);
+-    if (sLooper == NULL) {
+-        sLooper = new ALooper;
++    if (tLooper == NULL) {
++        tLooper = new ALooper;
+     }
+ 
+-    return sLooper;
++    return tLooper;
+ }
+ 
+ 
+-- 
+2.53.0
+

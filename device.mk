@@ -101,6 +101,8 @@ PRODUCT_COPY_FILES += \
 # Camera
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-impl-legacy \
+    android.hardware.camera.provider@2.4-service \
+    libcamera_client_vendor \
     camera.device@1.0-impl \
     Snap
 
@@ -247,9 +249,10 @@ PRODUCT_PACKAGES += \
     keystore.msm8916
 endif
 
-# Lights
+# Lights: binderized (GSIs do not load passthrough HALs in system_server)
 PRODUCT_PACKAGES += \
     android.hardware.light@2.0-impl \
+    android.hardware.light@2.0-service \
     lights.msm8916
 
 # Media
@@ -288,7 +291,16 @@ PRODUCT_PACKAGES += \
     libstlport \
     libcryptv \
     libskia \
+    libsensndk \
+    librilsh \
     libshim_atomic
+
+# System libraries the stock vendor blobs need in /vendor (vndk-compat/)
+PRODUCT_PACKAGES += \
+    $(foreach l,libui android.hardware.graphics.allocator@2.0 \
+        android.hardware.configstore@1.0 android.hardware.configstore-utils \
+        libbfqio,\
+        $(l).vendorcopy32 $(l).vendorcopy64)
 
 # NFC: the NX513J has no NFC chip (stock firmware ships none and the
 # bcm2079x at i2c 6-0076 NACKs); these configs come from the NX512J.
@@ -405,9 +417,11 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/seccomp/mediacodec-seccomp.policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/mediacodec.policy \
     $(LOCAL_PATH)/seccomp/mediaextractor-seccomp.policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/mediaextractor.policy
 
-# Sensors
+# Sensors: binderized (GSIs do not load passthrough HALs in system_server;
+# the stock HAL also needs libxml2, not a VNDK-SP library)
 PRODUCT_PACKAGES += \
     android.hardware.sensors@1.0-impl \
+    android.hardware.sensors@1.0-service \
     libjni_proximityCalibrate \
     ProximityCalibrate
 

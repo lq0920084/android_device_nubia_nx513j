@@ -162,6 +162,8 @@ TARGET_FORCE_HWC_FOR_VIRTUAL_DISPLAYS := true
 TARGET_USES_ION := true
 TARGET_USES_GRALLOC1 := true
 TARGET_USES_NEW_ION_API :=true
+# Treble/GSI: no system-only libraries (libmedia, libhwui) in the display HAL
+TARGET_DISPLAY_NO_SYSTEM_LIBS := true
 
 # Render
 OVERRIDE_RS_DRIVER := libRSDriver_adreno.so
