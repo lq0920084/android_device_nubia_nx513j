@@ -206,6 +206,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     init.qcom.usb.rc \
     init.qcom.rc \
+    init.nx513j.wlan.sh \
     init.qcom.mem.sh \
     init.qcom.power.rc \
     init.recovery.qcom.rc \

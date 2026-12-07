@@ -4,6 +4,7 @@
 
 # Shell files
 /system/vendor/bin/init\.qcom\.mem\.sh              u:object_r:qti_init_shell_exec:s0
+/system/vendor/bin/init\.nx513j\.wlan\.sh       u:object_r:qti_init_shell_exec:s0
 /system/vendor/bin/tp\.node\.sh                     u:object_r:qti_init_shell_exec:s0
 
 #tp.node data files 

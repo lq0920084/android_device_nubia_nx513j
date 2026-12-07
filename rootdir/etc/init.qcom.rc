@@ -285,11 +285,11 @@ on boot
     # Permissions required for power HAL
     chown system system /sys/devices/system/cpu/cpu0/core_ctl/max_cpus
 
-    # Wifi firmware reload path
-    chown wifi wifi /sys/module/wlan/parameters/fwpath
-
-    # Mark wifi driver as unloaded - "ok" indicates loaded
+    # Prima WiFi is a module on this kernel. The Oreo WiFi HAL runs as the
+    # wifi user without CAP_SYS_MODULE, so a root helper loads it once WCNSS
+    # is up (it also sets fwpath ownership and wlan.driver.status).
     setprop wlan.driver.status not_ok
+    start nx513j-wlan
 
 on property:bluetooth.isEnabled=true
     write /sys/class/bluetooth/hci0/idle_timeout 7000
@@ -478,6 +478,12 @@ service wcnss-service /system/vendor/bin/wcnss_service
     class main
     user system
     group system wifi radio
+    oneshot
+
+service nx513j-wlan /system/vendor/bin/init.nx513j.wlan.sh
+    user root
+    group root wifi
+    disabled
     oneshot
 
 service qcom-mem /system/vendor/bin/init.qcom.mem.sh

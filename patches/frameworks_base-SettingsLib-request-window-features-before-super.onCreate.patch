@@ -1,0 +1,46 @@
+From 2db2061d3dbae26e00795ddf3f6d0b9a78063afc Mon Sep 17 00:00:00 2001
+From: lq0920084 <lq0920084@gmail.com>
+Date: Mon, 7 Dec 2026 10:26:50 +0900
+Subject: [PATCH] SettingsLib: request window features before super.onCreate()
+
+When a Settings activity is recreated (e.g. rotating in Wi-Fi network
+details), restoring fragments in super.onCreate() can install the window
+decor with the default action bar, so requestWindowFeature(NO_TITLE) is
+ignored and setActionBar() throws IllegalStateException.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I59e0d6a015bf59cdbc53a9f1b981ceef53308c36
+---
+ .../settingslib/drawer/SettingsDrawerActivity.java   | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/packages/SettingsLib/src/com/android/settingslib/drawer/SettingsDrawerActivity.java b/packages/SettingsLib/src/com/android/settingslib/drawer/SettingsDrawerActivity.java
+index 190f5e6d140..1baad9a294c 100644
+--- a/packages/SettingsLib/src/com/android/settingslib/drawer/SettingsDrawerActivity.java
++++ b/packages/SettingsLib/src/com/android/settingslib/drawer/SettingsDrawerActivity.java
+@@ -62,15 +62,19 @@ public class SettingsDrawerActivity extends Activity {
+ 
+     @Override
+     protected void onCreate(@Nullable Bundle savedInstanceState) {
+-        super.onCreate(savedInstanceState);
+-
+-        long startTime = System.currentTimeMillis();
+-
++        // Request the window features before super.onCreate(): when the activity is
++        // recreated (e.g. on rotation), restoring fragments in super.onCreate() can
++        // install the window decor with the default action bar, after which
++        // requestWindowFeature() is ignored and setActionBar() below throws.
+         TypedArray theme = getTheme().obtainStyledAttributes(android.R.styleable.Theme);
+         if (!theme.getBoolean(android.R.styleable.Theme_windowNoTitle, false)) {
+             getWindow().addFlags(LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+             requestWindowFeature(Window.FEATURE_NO_TITLE);
+         }
++
++        super.onCreate(savedInstanceState);
++
++        long startTime = System.currentTimeMillis();
+         super.setContentView(R.layout.settings_with_drawer);
+         mContentHeaderContainer = (FrameLayout) findViewById(R.id.content_header_container);
+ 
+-- 
+2.53.0

@@ -1,0 +1,14 @@
+#!/system/bin/sh
+# Load the prima WiFi module once WCNSS is up. On this kernel prima is a
+# module, and insmod fails with ENODEV until WCNSS has been triggered, so
+# retry for up to a minute. The Oreo WiFi HAL cannot load modules itself.
+for i in $(seq 1 60); do
+    if grep -q '^wlan ' /proc/modules || insmod /system/vendor/lib/modules/wlan.ko; then
+        chown wifi:wifi /sys/module/wlan/parameters/fwpath
+        setprop wlan.driver.status ok
+        exit 0
+    fi
+    sleep 1
+done
+log -t nx513j-wlan "failed to load wlan.ko"
+exit 1

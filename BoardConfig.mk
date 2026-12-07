@@ -178,8 +178,6 @@ BOARD_SEPOLICY_DIRS += \
     device/nubia/nx513j/sepolicy
 
 #wifi
-WIFI_DRIVER_MODULE_PATH := "/system/vendor/lib/modules/wlan.ko"
-WIFI_DRIVER_MODULE_NAME := "wlan"
 BOARD_HAS_QCOM_WLAN := true
 BOARD_HAS_QCOM_WLAN_SDK := true
 BOARD_HOSTAPD_DRIVER := NL80211
