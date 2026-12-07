@@ -3,9 +3,9 @@
 /dev/bcm2079x                                       u:object_r:nfc_device:s0
 
 # Shell files
-/system/vendor/bin/init\.qcom\.mem\.sh              u:object_r:qti_init_shell_exec:s0
-/system/vendor/bin/init\.nx513j\.wlan\.sh       u:object_r:qti_init_shell_exec:s0
-/system/vendor/bin/tp\.node\.sh                     u:object_r:qti_init_shell_exec:s0
+/vendor/bin/init\.qcom\.mem\.sh              u:object_r:qti_init_shell_exec:s0
+/vendor/bin/init\.nx513j\.wlan\.sh       u:object_r:qti_init_shell_exec:s0
+/vendor/bin/tp\.node\.sh                     u:object_r:qti_init_shell_exec:s0
 
 #tp.node data files 
 /data/tp(/.*)?                                               u:object_r:system_data_file:s0
@@ -14,6 +14,6 @@
 /sys/devices/soc\.0/78b9000\.i2c/i2c-5(/.*)?                 u:object_r:tpnode_sysfs:s0
 
 # NX513J compass
-/system/vendor/bin/akmd09911                   u:object_r:akmd_exec:s0
+/vendor/bin/akmd09911                   u:object_r:akmd_exec:s0
 /dev/akm09911(_dev)?                           u:object_r:sensors_device:s0
-/system/vendor/bin/init\.nx513j\.bt\.sh u:object_r:qti_init_shell_exec:s0
+/vendor/bin/init\.nx513j\.bt\.sh u:object_r:qti_init_shell_exec:s0

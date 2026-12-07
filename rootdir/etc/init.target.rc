@@ -219,14 +219,14 @@ on boot
     chown system system /sys/class/leds/button-backlight/brightness
     chmod 0666 /sys/class/leds/button-backlight/brightness
 
-service tp-node /system/vendor/bin/tp.node.sh
+service tp-node /vendor/bin/tp.node.sh
     class main
     user root
     group root
     oneshot
 
 # AK09911 compass daemon (NX513J)
-service akmd /system/vendor/bin/akmd09911
+service akmd /vendor/bin/akmd09911
     class core
     user root
     group root system misc input

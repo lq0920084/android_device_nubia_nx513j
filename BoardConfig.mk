@@ -43,6 +43,9 @@ BOARD_CACHEIMAGE_PARTITION_SIZE := 268435456
 BOARD_PERSISTIMAGE_PARTITION_SIZE := 8388608
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432
 BOARD_SYSTEMIMAGE_PARTITION_SIZE := 3221225472 # 3 GiB, repartitioned (p31)
+BOARD_VENDORIMAGE_PARTITION_SIZE := 1744830464 # old system partition (p22), repartitioned
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
+TARGET_COPY_OUT_VENDOR := vendor
 BOARD_USERDATAIMAGE_PARTITION_SIZE := 25610386432 # 25610402816 - 16384, repartitioned
 
 # Filesystem
@@ -205,14 +208,14 @@ TARGET_RELEASETOOLS_EXTENSIONS := $(VENDOR_PATH)
 TARGET_SYSTEM_PROP += $(VENDOR_PATH)/system.prop
 
 # SHIM
-TARGET_LD_SHIM_LIBS := /system/vendor/lib/libqomx_jpegenc.so|libboringssl-compat.so \
-    /system/vendor/lib/libmmqjpeg_codec.so|libboringssl-compat.so \
-    /system/vendor/lib/hw/camera.msm8916.so|libzte_camera.so \
-    /system/vendor/lib/libmmcamera2_sensor_modules.so|libzte_camera.so \
-    /system/vendor/lib/libbuffer_manager.so|libzte_camera.so \
-    /system/vendor/lib/libmmcamera2_stats_modules.so|libzte_camera.so \
-    /system/vendor/lib64/libizat_core.so|libshim_gps.so \
-    /system/vendor/lib64/libizat_core.so|libshims_flp.so
+TARGET_LD_SHIM_LIBS := /vendor/lib/libqomx_jpegenc.so|libboringssl-compat.so \
+    /vendor/lib/libmmqjpeg_codec.so|libboringssl-compat.so \
+    /vendor/lib/hw/camera.msm8916.so|libzte_camera.so \
+    /vendor/lib/libmmcamera2_sensor_modules.so|libzte_camera.so \
+    /vendor/lib/libbuffer_manager.so|libzte_camera.so \
+    /vendor/lib/libmmcamera2_stats_modules.so|libzte_camera.so \
+    /vendor/lib64/libizat_core.so|libshim_gps.so \
+    /vendor/lib64/libizat_core.so|libshims_flp.so
 
 # Widevine
 BOARD_WIDEVINE_OEMCRYPTO_LEVEL := 3
