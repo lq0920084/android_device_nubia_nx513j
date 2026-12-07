@@ -1,0 +1,33 @@
+From 6e8519c55abe5339608addc5ae139e3e58992404 Mon Sep 17 00:00:00 2001
+From: lq0920084 <lq0920084@gmail.com>
+Date: Mon, 7 Dec 2026 22:22:56 +0900
+Subject: [PATCH] apex: let sphal use the system libraries on VNDK-lite devices
+
+VNDK-lite devices have no VNDK-SP directory. media.swcodec then cannot
+load the passthrough graphics mapper, and C2AllocatorGralloc crashes on
+the first graphic allocation. Search /system/${LIB} last, as system's
+ld.config.vndk_lite.txt allows for same-process HALs.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I52936655334ddf7e7575f21b637d3a218fe5cd26
+---
+ apex/ld.config.txt | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/apex/ld.config.txt b/apex/ld.config.txt
+index af8ec066c..085a495e1 100644
+--- a/apex/ld.config.txt
++++ b/apex/ld.config.txt
+@@ -91,6 +91,9 @@ namespace.sphal.asan.permitted.paths +=           /vendor/${LIB}
+ namespace.sphal.search.paths += /odm/${LIB}/vndk-sp
+ namespace.sphal.search.paths += /vendor/${LIB}/vndk-sp
+ namespace.sphal.search.paths += /system/${LIB}/vndk-sp${VNDK_VER}
++# VNDK-lite devices have no VNDK-SP directory: their same-process HALs
++# use the system libraries directly, as in system's ld.config.vndk_lite.txt
++namespace.sphal.search.paths += /system/${LIB}
+ 
+ namespace.sphal.permitted.paths += /odm/${LIB}/hw
+ namespace.sphal.permitted.paths += /odm/${LIB}/egl
+-- 
+2.53.0
+

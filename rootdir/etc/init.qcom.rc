@@ -42,8 +42,6 @@ on early-init
     write /sys/class/leds/lcd-backlight/trigger "backlight"
 
 on init
-    export LD_PRELOAD libshim_atomic.so
-
     # Set permissions for persist partition
     mkdir /persist 0771 system system
 
@@ -67,6 +65,10 @@ on post-fs-data
 
     mkdir /data/fdAlbum 0770 camera camera
     mkdir /data/misc/camera 0770 camera camera
+
+    # The camera daemon probes the sensors; start it well before the camera
+    # provider (class hal, on boot), or the provider finds no cameras
+    start qcamerasvr
 
     # Create directory used by the DASH client
     mkdir /data/misc/dash 0770 media audio
@@ -419,6 +421,7 @@ service poweroffcharge /sbin/poweroffcharge
 
 #start camera server as daemon
 service qcamerasvr /vendor/bin/mm-qcamera-daemon
+    setenv LD_PRELOAD libshim_atomic.so
     class late_start
     user camera
     group camera system inet input graphics
@@ -438,6 +441,7 @@ service qseecomd /vendor/bin/qseecomd
    writepid /dev/cpuset/system-background/tasks
 
 service perfd /vendor/bin/perfd
+   setenv LD_PRELOAD libshim_atomic.so
    class main
    user root
    group root readproc system

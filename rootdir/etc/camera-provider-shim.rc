@@ -1,0 +1,16 @@
+# The camera blobs need the old android_atomic_* symbols. Preload the shim
+# only for the camera provider: preloading it everywhere breaks processes in
+# APEX linker namespaces (e.g. media.swcodec), which cannot load it.
+# Sorts after android.hardware.camera.provider@2.4-service.rc, so this
+# definition replaces it. Q's init refuses to redefine the interface even
+# for an override, so the interface line is left out; the service is
+# started by its class anyway.
+service vendor.camera-provider-2-4 /vendor/bin/hw/android.hardware.camera.provider@2.4-service
+    override
+    class hal
+    user cameraserver
+    group audio camera input drmrpc
+    ioprio rt 4
+    capabilities SYS_NICE
+    setenv LD_PRELOAD libshim_atomic.so
+    writepid /dev/cpuset/camera-daemon/tasks /dev/stune/top-app/tasks

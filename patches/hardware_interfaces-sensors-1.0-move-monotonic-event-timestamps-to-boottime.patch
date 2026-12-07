@@ -1,0 +1,66 @@
+From 227ccec455bcda25567d09826680d4acadba50c1 Mon Sep 17 00:00:00 2001
+From: lq0920084 <lq0920084@gmail.com>
+Date: Mon, 7 Dec 2026 22:10:05 +0900
+Subject: [PATCH] sensors: 1.0: move monotonic event timestamps to the boot
+ time base
+
+Old HALs that take their timestamps from input events report
+CLOCK_MONOTONIC, while the framework expects CLOCK_BOOTTIME. The gap
+grows with every suspend, and WindowOrientationListener then ignores the
+accelerometer as stale, so auto rotation stops working. Shift events
+that are closer to the monotonic clock onto the boot time base.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: Ic149cbed6b9c90c02900e4b22f19279eed7bcdd8
+---
+ sensors/1.0/default/Sensors.cpp | 27 +++++++++++++++++++++++++++
+ 1 file changed, 27 insertions(+)
+
+diff --git a/sensors/1.0/default/Sensors.cpp b/sensors/1.0/default/Sensors.cpp
+index a7f52c989..ca285fc8a 100644
+--- a/sensors/1.0/default/Sensors.cpp
++++ b/sensors/1.0/default/Sensors.cpp
+@@ -21,6 +21,8 @@
+ #include <android-base/logging.h>
+ 
+ #include <sys/stat.h>
++#include <time.h>
++#include <stdlib.h>
+ 
+ namespace android {
+ namespace hardware {
+@@ -211,6 +213,31 @@ Return<void> Sensors::poll(int32_t maxCount, poll_cb _hidl_cb) {
+ 
+     const size_t count = (size_t)err;
+ 
++    // Sensor timestamps must be on the CLOCK_BOOTTIME base
++    // (SystemClock.elapsedRealtimeNanos). Old HALs that take the timestamps
++    // from input events report CLOCK_MONOTONIC, which falls behind with
++    // every suspend: the framework then sees stale events, and e.g. auto
++    // rotation stops working. Move such events to the boot time base.
++    if (count > 0) {
++        struct timespec ts;
++        clock_gettime(CLOCK_MONOTONIC, &ts);
++        const int64_t monotonic = ts.tv_sec * 1000000000LL + ts.tv_nsec;
++        clock_gettime(CLOCK_BOOTTIME, &ts);
++        const int64_t boottime = ts.tv_sec * 1000000000LL + ts.tv_nsec;
++        const int64_t offset = boottime - monotonic;
++
++        for (size_t i = 0; i < count; ++i) {
++            const int64_t t = data[i].timestamp;
++            if (t <= 0 || offset <= 0) {
++                continue;
++            }
++            // Closer to the monotonic clock than to the boot time clock
++            if (llabs(monotonic - t) < llabs(boottime - t)) {
++                data[i].timestamp = t + offset;
++            }
++        }
++    }
++
+     for (size_t i = 0; i < count; ++i) {
+         if (data[i].type != SENSOR_TYPE_DYNAMIC_SENSOR_META) {
+             continue;
+-- 
+2.53.0
+

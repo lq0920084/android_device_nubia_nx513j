@@ -223,6 +223,7 @@ PRODUCT_COPY_FILES += \
 # Init scripts
 PRODUCT_PACKAGES += \
     init.qcom.usb.rc \
+    camera-provider-shim.rc \
     init.qcom.rc \
     init.nx513j.bt.sh \
     init.nx513j.wlan.sh \
