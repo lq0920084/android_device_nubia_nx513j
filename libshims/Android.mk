@@ -42,12 +42,14 @@ include $(BUILD_SHARED_LIBRARY)
 # libandroid.so, a system-only library that a GSI's vendor processes cannot
 # load; its DT_NEEDED is renamed to the same-length "libsensndk.so" (see
 # vendor tree), which talks to android.frameworks.sensorservice@1.0.
+# ASensorManager.cpp is a copy that does not wait for the sensor service.
 include $(CLEAR_VARS)
 SENSOR_BRIDGE := ../../../../frameworks/hardware/interfaces/sensorservice/libsensorndkbridge
 LOCAL_SRC_FILES := \
     $(SENSOR_BRIDGE)/ALooper.cpp \
     $(SENSOR_BRIDGE)/ASensorEventQueue.cpp \
-    $(SENSOR_BRIDGE)/ASensorManager.cpp
+    sensndk/ASensorManager.cpp
+LOCAL_C_INCLUDES := $(LOCAL_PATH)/$(SENSOR_BRIDGE)
 LOCAL_SHARED_LIBRARIES := \
     libbase libhidlbase libhidltransport libutils \
     android.frameworks.sensorservice@1.0 android.hardware.sensors@1.0
